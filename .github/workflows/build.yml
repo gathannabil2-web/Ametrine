@@ -1,0 +1,49 @@
+
+name: Build Kabuto PS2 Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install build tools
+        run: |
+          sdkmanager "ndk;29.0.14206865" "cmake;3.31.6"
+          pip install --upgrade pip
+
+      - name: Setup ARMSX2
+        run: |
+          chmod +x scripts/setup-armsx2.sh
+          ./scripts/setup-armsx2.sh
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kabuto-PS2-Android
+          path: app/build/outputs/apk/debug/*.apk
